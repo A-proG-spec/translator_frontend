@@ -1,33 +1,16 @@
 import { Route, Routes } from 'react-router-dom'
-import AppShell from './components/AppShell'
+import AppShell from './components/layout/AppShell'
 import ProtectedRoute from './components/ProtectedRoute'
-import ForgotPassword from './pages/ForgotPassword'
+import ForgotPassword from './pages/auth/ForgotPassword'
 import Landing from './pages/Landing'
-import Login from './pages/Login'
-import MeetingDetail from './pages/MeetingDetail'
-import Meetings from './pages/Meetings'
+import Login from './pages/auth/Login'
+import MeetingDetail from './pages/meetings/MeetingDetail'
+import Meetings from './pages/meetings/Meetings'
+import NotFound from './pages/NotFound'
+import Register from './pages/auth/Register'
+import ResetPassword from './pages/auth/ResetPassword'
 import Search from './pages/Search'
-import Register from './pages/Register'
-import ResetPassword from './pages/ResetPassword'
-import VerifyOtp from './pages/VerifyOtp'
-
-function Placeholder({
-  title,
-  fullPage = false,
-}: {
-  title: string
-  fullPage?: boolean
-}) {
-  return (
-    <div
-      className={`flex flex-1 items-center justify-center px-6 ${
-        fullPage ? 'min-h-screen bg-bg font-body' : ''
-      }`}
-    >
-      <p className="text-sm text-muted">{title}</p>
-    </div>
-  )
-}
+import VerifyOtp from './pages/auth/VerifyOtp'
 
 function App() {
   return (
@@ -45,7 +28,7 @@ function App() {
           <Route path="meetings/:id" element={<MeetingDetail />} />
         </Route>
       </Route>
-      <Route path="*" element={<Placeholder title="404" fullPage />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

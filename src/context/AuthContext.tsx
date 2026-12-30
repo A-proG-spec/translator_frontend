@@ -9,13 +9,13 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import { ApiError, api, tokenStore, TOKEN_CHANGE_EVENT } from '../lib/api'
-
-export interface User {
-  id: string
-  email: string
-  tokenVersion?: number
-}
+import {
+  ApiError,
+  TOKEN_CHANGE_EVENT,
+  tokenStore,
+} from '../lib/http'
+import { login as loginRequest, logout as logoutRequest, me as meRequest } from '../lib/api/auth'
+import type { User } from '../types/auth'
 
 interface AuthContextValue {
   user: User | null
@@ -37,12 +37,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => tokenStore.get() !== null,
   )
 
+  // Keep accessToken in sync with the tokenStore across the app.
   useEffect(() => {
     const handleTokenChange = () => setAccessToken(tokenStore.get())
     window.addEventListener(TOKEN_CHANGE_EVENT, handleTokenChange)
     return () => window.removeEventListener(TOKEN_CHANGE_EVENT, handleTokenChange)
   }, [])
 
+  // On mount: if a token exists, restore the user via GET /auth/me.
   useEffect(() => {
     if (!tokenStore.get()) {
       return
@@ -54,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         // api() handles 401 -> single-flight refresh (stores new token) ->
         // retry /auth/me once; on refresh/retry failure it clears the token.
-        const data = await api<{ user: User }>('/auth/me')
+        const data = await meRequest()
         if (!cancelled) {
           setUser(data.user)
         }
@@ -79,14 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const data = await api<{ accessToken: string; user: User }>(
-      '/auth/login',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      },
-    )
+    const data = await loginRequest(email, password)
     tokenStore.set(data.accessToken)
     setAccessToken(data.accessToken)
     setUser(data.user)
@@ -94,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await api<void>('/auth/logout', { method: 'POST' })
+      await logoutRequest()
     } catch {
       // Clear the local session even if the server is unreachable.
     } finally {

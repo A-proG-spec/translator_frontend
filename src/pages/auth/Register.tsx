@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, AuthCard, Button, Field } from '../components/form'
-import { ApiError, api } from '../lib/api'
-
-const ease = 'ease-[cubic-bezier(0.25,0.1,0.25,1)]'
-const linkClass = `font-body text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors duration-200 ${ease} hover:text-text`
+import { Alert } from '../../components/ui/Alert'
+import { AuthCard } from '../../components/ui/AuthCard'
+import { Button } from '../../components/ui/Button'
+import { Field } from '../../components/ui/Field'
+import { register } from '../../lib/api/auth'
+import { ApiError } from '../../lib/http'
+import { EMAIL_PATTERN, linkClass } from '../../lib/constants'
 
 interface RegisterFieldErrors {
   email?: string
@@ -31,7 +33,7 @@ function Register() {
 
     if (!trimmedEmail) {
       nextErrors.email = 'Enter your email address.'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+    } else if (!EMAIL_PATTERN.test(trimmedEmail)) {
       nextErrors.email = 'Enter a valid email address.'
     }
     if (password.length < 8) {
@@ -49,11 +51,7 @@ function Register() {
     setFormError(null)
     setPending(true)
     try {
-      await api<{ message: string }>('/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmedEmail, password }),
-      })
+      await register({ email: trimmedEmail, password })
       navigate(`/verify-otp?email=${encodeURIComponent(trimmedEmail)}`)
     } catch (err) {
       if (err instanceof ApiError && err.code === 'too_many_attempts') {

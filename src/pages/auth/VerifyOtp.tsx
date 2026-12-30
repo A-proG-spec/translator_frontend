@@ -1,9 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, AuthCard, Button, Field } from '../components/form'
-import { ApiError, api } from '../lib/api'
+import { Alert } from '../../components/ui/Alert'
+import { AuthCard } from '../../components/ui/AuthCard'
+import { Button } from '../../components/ui/Button'
+import { Field } from '../../components/ui/Field'
+import { resendOtp, verifyOtp } from '../../lib/api/auth'
+import { ApiError } from '../../lib/http'
+import { EMAIL_PATTERN } from '../../lib/constants'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const RESEND_COOLDOWN_SECONDS = 30
 
 interface VerifyFieldErrors {
@@ -80,14 +84,8 @@ function VerifyOtp() {
     setFormError(null)
     setPending(true)
     try {
-      const data = await api<{ message?: string }>('/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code }),
-      })
-      setSuccessMessage(
-        data.message ?? 'Email verified. You can now log in.',
-      )
+      const data = await verifyOtp(email, code)
+      setSuccessMessage(data.message ?? 'Email verified. You can now log in.')
     } catch (err) {
       if (err instanceof ApiError && err.code === 'invalid_code') {
         setFormError('Invalid or expired code.')
@@ -110,11 +108,7 @@ function VerifyOtp() {
     setResendPending(true)
     setResendCooldown(RESEND_COOLDOWN_SECONDS)
     try {
-      const data = await api<{ message?: string }>('/auth/resend-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      })
+      const data = await resendOtp(email)
       setResendFeedback({
         kind: 'success',
         message:

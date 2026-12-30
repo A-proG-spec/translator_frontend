@@ -1,30 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Field } from '../components/form'
-import { ApiError, api } from '../lib/api'
+import { Alert } from '../components/ui/Alert'
+import { Button } from '../components/ui/Button'
+import { Field } from '../components/ui/Field'
+import PageHeader from '../components/layout/PageHeader'
+import { useApi } from '../hooks/useApi'
+import { searchSegments } from '../lib/api/search'
 import { formatMs } from '../lib/format'
-
-interface SearchResult {
-  meeting_id: string
-  meeting_title: string
-  segment_id: string
-  seq: number
-  original_text: string
-  translated_text: string | null
-  edited_text: string | null
-  speaker: string | null
-  start_ms: number
-  end_ms: number
-}
-
-interface SearchResponse {
-  results: SearchResult[]
-  limit: number
-  offset: number
-}
-
-const PAGE_SIZE = 20
-const ease = 'ease-[cubic-bezier(0.25,0.1,0.25,1)]'
+import { PAGE_SIZE, ease } from '../lib/constants'
 
 function parseOffset(value: string | null): number {
   const n = Number.parseInt(value ?? '0', 10)
@@ -38,65 +21,17 @@ function Search() {
   const offset = parseOffset(searchParams.get('offset'))
 
   const [input, setInput] = useState(qParam)
-  const [prevQParam, setPrevQParam] = useState(qParam)
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [error, setError] = useState<string | null>(null)
   const [hasSearched, setHasSearched] = useState(qParam.length > 0)
-  const [loading, setLoading] = useState(qParam.length > 0)
-  const [reloadKey, setReloadKey] = useState(0)
 
-  const requestKey = `${qParam}\u0000${offset}\u0000${reloadKey}`
-  const [prevRequestKey, setPrevRequestKey] = useState(requestKey)
+  const { data, loading, error, refetch } = useApi(
+    () =>
+      qParam
+        ? searchSegments(qParam, PAGE_SIZE, offset)
+        : Promise.resolve({ results: [], limit: PAGE_SIZE, offset }),
+    [qParam, offset],
+  )
 
-  // Sync input when URL q changes (back/forward). Render-time state sync avoids
-  // calling setState inside an effect (lint rule).
-  if (qParam !== prevQParam) {
-    setPrevQParam(qParam)
-    setInput(qParam)
-  }
-  // Keep loading active whenever the URL/query driving the fetch changes.
-  if (requestKey !== prevRequestKey) {
-    setPrevRequestKey(requestKey)
-    if (qParam) {
-      setLoading(true)
-      setError(null)
-    }
-  }
-
-  useEffect(() => {
-    if (!qParam) return
-
-    let cancelled = false
-
-    const run = async () => {
-      try {
-        const data = await api<SearchResponse>(
-          `/search?q=${encodeURIComponent(qParam)}&limit=${PAGE_SIZE}&offset=${offset}`,
-        )
-        if (cancelled) return
-        setResults(data.results)
-        setError(null)
-        setHasSearched(true)
-      } catch (err) {
-        if (cancelled) return
-        if (err instanceof ApiError && err.code === 'validation_error') {
-          setError('Check your search query and try again.')
-        } else {
-          setError('Could not load search results.')
-        }
-        setResults([])
-        setHasSearched(true)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    void run()
-
-    return () => {
-      cancelled = true
-    }
-  }, [qParam, offset, reloadKey])
+  const results = data?.results ?? []
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -104,43 +39,26 @@ function Search() {
     if (!nextQ) {
       setSearchParams({})
       setInput('')
-      setResults([])
-      setError(null)
       setHasSearched(false)
-      setLoading(false)
       return
     }
-    // Trigger load for same-query resubmits.
-    if (nextQ === qParam && offset === 0) {
-      setLoading(true)
-      setError(null)
-      setHasSearched(true)
-      setReloadKey((value) => value + 1)
-      return
-    }
-    setLoading(true)
-    setError(null)
     setHasSearched(true)
+    if (nextQ === qParam && offset === 0) {
+      refetch()
+      return
+    }
     setSearchParams({ q: nextQ })
   }
 
   const goPrev = () => {
-    const nextOffset = Math.max(0, offset - PAGE_SIZE)
-    setLoading(true)
-    setError(null)
-    setSearchParams({ q: qParam, offset: String(nextOffset) })
+    setSearchParams({
+      q: qParam,
+      offset: String(Math.max(0, offset - PAGE_SIZE)),
+    })
   }
 
   const goNext = () => {
-    setLoading(true)
-    setError(null)
     setSearchParams({ q: qParam, offset: String(offset + PAGE_SIZE) })
-  }
-
-  const retry = () => {
-    setLoading(true)
-    setError(null)
-    setReloadKey((value) => value + 1)
   }
 
   const showIdle = !qParam
@@ -149,15 +67,11 @@ function Search() {
 
   return (
     <div className="mx-auto w-full max-w-4xl py-10">
-      <p className="font-body text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-accent">
-        Workspace
-      </p>
-      <h1 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-text">
-        Search
-      </h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted">
-        Search across meeting transcripts.
-      </p>
+      <PageHeader
+        eyebrow="Workspace"
+        title="Search"
+        subtitle="Search across meeting transcripts."
+      />
 
       <form
         onSubmit={handleSubmit}
@@ -186,12 +100,14 @@ function Search() {
         ) : error ? (
           <div className="space-y-4">
             <Alert kind="error">{error}</Alert>
-            <Button type="button" variant="ghost" onClick={retry}>
+            <Button type="button" variant="ghost" onClick={refetch}>
               Retry
             </Button>
           </div>
         ) : showIdle ? (
-          <p className="text-sm text-muted">Enter a search term to find transcript segments.</p>
+          <p className="text-sm text-muted">
+            Enter a search term to find transcript segments.
+          </p>
         ) : hasSearched && results.length === 0 ? (
           <p className="text-sm text-muted">No results.</p>
         ) : results.length > 0 ? (

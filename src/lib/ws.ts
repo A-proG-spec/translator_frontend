@@ -1,24 +1,17 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ?? 'http://localhost:4000'
-).replace(/\/+$/, '')
+import { WS_BASE_URL } from './constants'
+import type { ActionItem, Segment } from '../types/meeting'
 
-export interface LiveSegment {
-  seq: number
-  startMs: number
-  endMs: number
-  speaker: string | null
-  originalText: string
-  translatedText: string | null
-}
+/** Wire shape of a `final` frame (no id — backend sends only these fields). */
+export type LiveSegment = Pick<
+  Segment,
+  'seq' | 'startMs' | 'endMs' | 'speaker' | 'originalText' | 'translatedText'
+>
 
-export interface LiveActionItem {
-  id: string
-  text: string
-  owner: string | null
-  dueDate: string | null
-  confidence: number
-  status: 'suggested' | 'confirmed' | 'dismissed'
-}
+/** Wire shape of an `action` frame. */
+export type LiveActionItem = Pick<
+  ActionItem,
+  'id' | 'text' | 'owner' | 'dueDate' | 'confidence' | 'status'
+>
 
 export type ServerMessage =
   | { type: 'ready'; meetingId: string }
@@ -32,8 +25,7 @@ export function openMeetingSocket(
   accessToken: string,
   meetingId: string,
 ): { socket: WebSocket; close: () => void } {
-  const wsBaseUrl = API_BASE_URL.replace(/^http/, 'ws')
-  const url = `${wsBaseUrl}/ws?token=${encodeURIComponent(accessToken)}&meetingId=${encodeURIComponent(meetingId)}`
+  const url = `${WS_BASE_URL}/ws?token=${encodeURIComponent(accessToken)}&meetingId=${encodeURIComponent(meetingId)}`
   const socket = new WebSocket(url)
 
   return {

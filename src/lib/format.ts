@@ -15,6 +15,7 @@ export function formatMs(ms: number): string {
   return `${mm}:${ss}`
 }
 
+/** UTC date, YYYY-MM-DD. */
 export function formatDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
@@ -24,4 +25,17 @@ export function formatDate(iso: string): string {
   const day = String(date.getUTCDate()).padStart(2, '0')
 
   return `${year}-${month}-${day}`
+}
+
+/** Local date + time for list views, e.g. "Mar 4, 2026, 09:12". */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
 }

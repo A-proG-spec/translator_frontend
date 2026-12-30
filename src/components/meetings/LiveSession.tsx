@@ -7,13 +7,15 @@ import {
   useState,
   type FormEvent,
 } from 'react'
-import { Alert, Button, Field } from './form'
+import { Alert } from '../ui/Alert'
+import { Button } from '../ui/Button'
+import { Field } from '../ui/Field'
 import {
   openMeetingSocket,
   type LiveActionItem,
   type LiveSegment,
   type ServerMessage,
-} from '../lib/ws'
+} from '../../lib/ws'
 
 const PING_INTERVAL_MS = 25_000
 const RECONNECT_DELAY_MS = 2_000
@@ -62,7 +64,6 @@ const LiveSession = forwardRef<LiveSessionHandle, LiveSessionProps>(
     const nextSeqRef = useRef(initialSeq + 1)
     const userClosedRef = useRef(false)
 
-    // Keep callbacks/metadata current without restarting the socket on every render.
     const callbacksRef = useRef({ onFinal, onAction, onError })
     callbacksRef.current = { onFinal, onAction, onError }
     const metaRef = useRef({ startedAt })

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, AuthCard, Button, Field } from '../components/form'
-import { ApiError, api } from '../lib/api'
-
-const ease = 'ease-[cubic-bezier(0.25,0.1,0.25,1)]'
-const linkClass = `font-body text-xs font-semibold uppercase tracking-[0.12em] text-accent transition-colors duration-200 ${ease} hover:text-text`
+import { Alert } from '../../components/ui/Alert'
+import { AuthCard } from '../../components/ui/AuthCard'
+import { Button } from '../../components/ui/Button'
+import { Field } from '../../components/ui/Field'
+import { resetPassword } from '../../lib/api/auth'
+import { ApiError } from '../../lib/http'
+import { linkClass } from '../../lib/constants'
 
 interface ResetFieldErrors {
   password?: string
@@ -104,11 +106,7 @@ function ResetPassword() {
     setFormError(null)
     setPending(true)
     try {
-      await api<{ message: string }>('/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password }),
-      })
+      await resetPassword(token, password)
       setSuccess(true)
     } catch (err) {
       if (err instanceof ApiError && err.code === 'invalid_token') {

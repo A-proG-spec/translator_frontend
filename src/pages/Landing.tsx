@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ease } from '../lib/constants'
 
 const navLinks = [
   { label: 'Features', href: '#features' },
@@ -42,7 +44,6 @@ const features = [
   },
 ]
 
-const ease = 'ease-[cubic-bezier(0.25,0.1,0.25,1)]'
 const eyebrow =
   'font-body text-[0.7rem] font-medium uppercase tracking-[0.16em] text-accent'
 
@@ -53,12 +54,12 @@ function Landing() {
     <div className="min-h-screen bg-bg font-body text-text selection:bg-accent selection:text-bg">
       <header className="px-10 py-6 max-[900px]:px-6">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6">
-          <a
-            href="/"
+          <Link
+            to="/"
             className={`font-display text-2xl font-bold uppercase tracking-[0.12em] text-text transition-colors duration-200 ${ease} hover:text-accent`}
           >
             LEXICON
-          </a>
+          </Link>
 
           <div className="flex items-center gap-8">
             <nav
@@ -76,12 +77,12 @@ function Landing() {
               ))}
             </nav>
 
-            <button
-              type="button"
+            <Link
+              to="/login"
               className={`bg-accent-dim px-5 py-2.5 font-body text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-accent transition-colors duration-200 ${ease} hover:bg-accent hover:text-bg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent`}
             >
               Sign In
-            </button>
+            </Link>
           </div>
         </div>
       </header>
@@ -177,12 +178,12 @@ function Landing() {
 
       <footer className="bg-surface p-10">
         <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 max-[900px]:flex-col max-[900px]:justify-center max-[900px]:text-center">
-          <a
-            href="/"
+          <Link
+            to="/"
             className={`font-display text-[1.1rem] font-bold uppercase tracking-[0.12em] text-text transition-colors duration-200 ${ease} hover:text-accent`}
           >
             LEXICON
-          </a>
+          </Link>
           <div className="text-right text-xs leading-relaxed text-muted max-[900px]:text-center">
             <p>Translation infrastructure for teams.</p>
             <p>© 2026 Lexicon</p>
